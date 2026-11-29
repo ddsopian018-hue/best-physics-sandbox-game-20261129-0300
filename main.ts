@@ -7,7 +7,7 @@
 
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import {
@@ -17,6 +17,18 @@ import {
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Safety guard: never let the output directory be the entry directory
+// itself (or one of its parents) — the run below deletes game/ and
+// screenshots/ inside the output dir first, so pointing it at the repo
+// would delete the entry's own sources before copying them back. A
+// subdirectory of the repo (e.g. out/) is fine and stays allowed.
+const outResolved = resolve(out);
+const hereResolved = resolve(here);
+if (outResolved === hereResolved || hereResolved.startsWith(outResolved + sep)) {
+  console.error(`main.ts: refusing to run: MAKEFUN_OUTPUT_DIR (${out}) is the entry directory itself or one of its parents; point it at /output or an empty directory instead`);
+  process.exit(1);
+}
 
 mkdirSync(out, { recursive: true });
 // Clear any previous run's game/ and screenshots/ first: the grader hands main.ts
