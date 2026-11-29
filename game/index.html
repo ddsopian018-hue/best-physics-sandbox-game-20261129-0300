@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Gravity Yard</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb7e8; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  #ui button, #ui input { pointer-events: auto; }
+  .toolbar {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(24, 34, 46, 0.94); padding: 8px 10px;
+    border-bottom: 3px solid #ffd94d;
+  }
+  .title-wrap { margin-right: 8px; line-height: 1.05; }
+  .game-title { color: #ffd94d; font-weight: 900; font-size: 19px; letter-spacing: 1px; }
+  .game-sub { color: #a5d8f0; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  .tool {
+    background: #2f4256; color: #eaf2f8; border: 2px solid #4a6178;
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .tool:hover { background: #3d5a75; }
+  .tool.active { background: #ffd94d; color: #1c2833; border-color: #ffd94d; }
+  .challenge-bar {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(24, 34, 46, 0.88); padding: 6px 10px;
+  }
+  .ch-label { color: #ffd94d; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .challenge {
+    background: #274b63; color: #dff3ff; border: 2px solid #3d6a8a;
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .challenge:hover { background: #35648a; }
+  .challenge.active { background: #58b368; color: #0c2412; border-color: #58b368; }
+  .panel {
+    position: absolute; top: 112px; right: 12px; width: 218px;
+    background: rgba(24, 34, 46, 0.92); border-radius: 12px; padding: 12px;
+    color: #eaf2f8; pointer-events: auto; border: 2px solid #4a6178;
+  }
+  .panel-title { color: #ffd94d; font-weight: 900; font-size: 13px; letter-spacing: 2px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+  .row label { width: 52px; font-weight: 700; }
+  .row input[type="range"] { flex: 1; accent-color: #ffd94d; }
+  .row .val { width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .ctl {
+    background: #2f4256; color: #eaf2f8; border: 2px solid #4a6178; border-radius: 7px;
+    padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .ctl:hover { background: #3d5a75; }
+  .ctl.active { background: #ffd94d; color: #1c2833; border-color: #ffd94d; }
+  .ctl.launch { background: #e84118; border-color: #e84118; color: #fff; font-size: 13px; padding: 6px 12px; }
+  .metrics { border-top: 1px solid #4a6178; padding-top: 8px; margin-top: 4px; }
+  .metric { font-size: 13px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+  .hint { margin-top: 10px; font-size: 12px; color: #a5d8f0; line-height: 1.4; }
+  .banner {
+    position: absolute; top: 176px; left: 50%; transform: translateX(-50%);
+    background: rgba(24, 34, 46, 0.95); color: #fff; font-weight: 800; font-size: 17px;
+    padding: 12px 22px; border-radius: 12px; border: 3px solid #ffd94d; white-space: nowrap;
+  }
+  .banner.good { border-color: #58b368; }
+  .banner.bad { border-color: #e84118; }
+  .hidden { display: none !important; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(16, 26, 38, 0.72);
+    display: flex; align-items: center; justify-content: center; pointer-events: auto;
+  }
+  .ov-card {
+    background: #18222e; border: 3px solid #ffd94d; border-radius: 16px;
+    padding: 28px 34px; max-width: 560px; color: #eaf2f8; text-align: center;
+  }
+  .ov-card h1 { color: #ffd94d; font-size: 42px; margin: 0; letter-spacing: 2px; }
+  .ov-card h2 { color: #a5d8f0; font-size: 16px; margin: 6px 0 16px; font-weight: 600; }
+  .ov-list { text-align: left; font-size: 14px; line-height: 1.65; margin: 0 0 20px; padding-left: 22px; }
+  .start {
+    background: #ffd94d; color: #1c2833; border: none; border-radius: 10px;
+    padding: 13px 30px; font-size: 18px; font-weight: 900; cursor: pointer; letter-spacing: 1px;
+  }
+  .start:hover { background: #ffe27a; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Tumbleworks Gravity Yard: a physics sandbox with balls, boxes, planks, springs, ropes, wheels, thrusters and bombs, plus five build-and-break challenges"></canvas>
+<div id="ui"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
